@@ -234,67 +234,353 @@ business logic in Java.
 
 `GET /api/validation-metadata/{apiName}/{schemaName}`
 
-Examples:
-- `GET /api/validation-metadata/customer/CreateCustomerRequest`
-- `GET /api/validation-metadata/payment/PaymentCreateRequest`
+The response exposes fully flattened field paths, types, required flags, lengths, patterns,
+enums, numeric ranges, and `x-ui-*` vendor extensions. Fields inside nested objects use
+dot notation (`address.city`). Array item constraints use a `[]` suffix (`tags[]`).
 
-The response exposes flattened field paths, types, required flags, lengths, patterns,
-enums, and `x-ui-*` vendor extensions:
+The `ValidationMetadataService` parses the same YAML specs used by the runtime validator,
+resolves `$ref` references, flattens nested paths, and produces `conditionalRules` for
+`oneOf` schemas (e.g. US vs. international address).
+
+---
+
+### GET /api/validation-metadata/customer/CreateCustomerRequest
+
+```bash
+curl http://localhost:8080/api/validation-metadata/customer/CreateCustomerRequest
+```
+
+**Response:**
 
 ```json
 {
-  "apiName": "customer",
-  "schemaName": "CreateCustomerRequest",
-  "required": ["customerId", "firstName", "lastName", "customerType", "address", "communicationPreferences"],
-  "fields": {
-    "firstName": {
-      "type": "string",
-      "required": true,
-      "minLength": 1,
-      "maxLength": 50,
-      "pattern": "^[A-Za-zÀ-ÿ' -]+$",
-      "label": "First Name",
-      "message": "First name is required and can contain only letters, spaces, apostrophes, and hyphens.",
-      "order": 2
-    },
-    "customerType": {
-      "type": "string",
-      "required": true,
-      "enumValues": ["INDIVIDUAL", "BUSINESS"],
-      "label": "Customer Type",
-      "message": "Customer type must be either INDIVIDUAL or BUSINESS.",
-      "order": 4
-    },
-    "address.postalCode": {
-      "type": "string",
-      "required": true,
-      "conditionalRules": [
-        {
-          "when": { "field": "address.countryCode", "equals": "US" },
-          "pattern": "^\\d{5}(-?\\d{4})?$",
-          "message": "Invalid zip code. US zip code must be 5 digits, 5+4 format, or 9 digits."
+    "apiName": "customer",
+    "schemaName": "CreateCustomerRequest",
+    "required": [
+        "customerId",
+        "firstName",
+        "lastName",
+        "customerType",
+        "address",
+        "communicationPreferences"
+    ],
+    "fields": {
+        "customerId": {
+            "type": "string",
+            "required": true,
+            "maxLength": 20,
+            "pattern": "^[A-Z0-9]+$",
+            "label": "Customer ID",
+            "message": "Customer ID must contain only uppercase letters and numbers and must not exceed 20 characters.",
+            "order": 1
         },
-        {
-          "when": { "field": "address.countryCode" },
-          "maxLength": 20,
-          "message": "Postal code must not exceed 20 characters."
+        "firstName": {
+            "type": "string",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[A-Za-zÀ-ÿ' -]+$",
+            "label": "First Name",
+            "message": "First name is required and can contain only letters, spaces, apostrophes, and hyphens.",
+            "order": 2
+        },
+        "lastName": {
+            "type": "string",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[A-Za-zÀ-ÿ' -]+$",
+            "label": "Last Name",
+            "message": "Last name is required and can contain only letters, spaces, apostrophes, and hyphens.",
+            "order": 3
+        },
+        "customerType": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["INDIVIDUAL", "BUSINESS"],
+            "label": "Customer Type",
+            "message": "Customer type must be either INDIVIDUAL or BUSINESS.",
+            "order": 4
+        },
+        "status": {
+            "type": "string",
+            "required": false,
+            "enumValues": ["ACTIVE", "INACTIVE", "PENDING"],
+            "label": "Status",
+            "message": "Status must be ACTIVE, INACTIVE, or PENDING.",
+            "order": 5
+        },
+        "address.countryCode": {
+            "type": "string",
+            "required": true,
+            "label": "Country Code",
+            "message": "Country code must be US for a US address.",
+            "conditionalRules": [
+                {
+                    "when": { "field": "address.countryCode", "equals": "US" },
+                    "message": "Country code must be US for a US address."
+                },
+                {
+                    "when": { "field": "address.countryCode" },
+                    "message": "Country code must be CA, IN, GB, or OTHER for an international address."
+                }
+            ]
+        },
+        "address.addressLine1": {
+            "type": "string",
+            "required": true,
+            "maxLength": 100,
+            "label": "Address Line 1",
+            "message": "Address line 1 is required and must not exceed 100 characters."
+        },
+        "address.addressLine2": {
+            "type": "string",
+            "required": false,
+            "maxLength": 100,
+            "label": "Address Line 2",
+            "message": "Address line 2 must not exceed 100 characters."
+        },
+        "address.city": {
+            "type": "string",
+            "required": true,
+            "label": "City",
+            "message": "City must contain only letters, spaces, apostrophes, and hyphens.",
+            "conditionalRules": [
+                {
+                    "when": { "field": "address.countryCode", "equals": "US" },
+                    "pattern": "^[A-Za-zÀ-ÿ' -]+$",
+                    "maxLength": 50,
+                    "message": "City must contain only letters, spaces, apostrophes, and hyphens."
+                },
+                {
+                    "when": { "field": "address.countryCode" },
+                    "maxLength": 50,
+                    "message": "City must not exceed 50 characters."
+                }
+            ]
+        },
+        "address.state": {
+            "type": "string",
+            "required": true,
+            "label": "State",
+            "message": "State must be a 2-letter uppercase US state code.",
+            "conditionalRules": [
+                {
+                    "when": { "field": "address.countryCode", "equals": "US" },
+                    "pattern": "^[A-Z]{2}$",
+                    "maxLength": 2,
+                    "message": "State must be a 2-letter uppercase US state code."
+                },
+                {
+                    "when": { "field": "address.countryCode" },
+                    "maxLength": 50,
+                    "message": "State or province must not exceed 50 characters."
+                }
+            ]
+        },
+        "address.postalCode": {
+            "type": "string",
+            "required": true,
+            "label": "Postal Code",
+            "message": "Invalid zip code. US zip code must be 5 digits, 5+4 format, or 9 digits.",
+            "conditionalRules": [
+                {
+                    "when": { "field": "address.countryCode", "equals": "US" },
+                    "pattern": "^\\d{5}(-?\\d{4})?$",
+                    "message": "Invalid zip code. US zip code must be 5 digits, 5+4 format, or 9 digits."
+                },
+                {
+                    "when": { "field": "address.countryCode" },
+                    "maxLength": 20,
+                    "message": "Postal code must not exceed 20 characters."
+                }
+            ]
+        },
+        "communicationPreferences.preferredChannel": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["EMAIL", "SMS", "PHONE", "MAIL"],
+            "label": "Preferred Channel",
+            "message": "Preferred channel must be EMAIL, SMS, PHONE, or MAIL.",
+            "order": 1
+        },
+        "communicationPreferences.marketingOptIn": {
+            "type": "boolean",
+            "required": true,
+            "label": "Marketing Opt-In",
+            "message": "Marketing opt-in must be true or false.",
+            "order": 2
+        },
+        "tags": {
+            "type": "array",
+            "required": false,
+            "maxItems": 5,
+            "label": "Tags",
+            "message": "Tags may contain uppercase letters, numbers, and underscore only.",
+            "order": 8
+        },
+        "tags[]": {
+            "type": "string",
+            "required": false,
+            "maxLength": 20,
+            "pattern": "^[A-Z0-9_]+$"
         }
-      ]
-    },
-    "remittanceInfo.invoiceNumbers[]": {
-      "type": "string",
-      "required": false,
-      "maxLength": 30,
-      "pattern": "^[A-Z0-9-]+$",
-      "message": "Invoice number may contain uppercase letters, numbers, and hyphen only."
     }
-  }
 }
 ```
 
-The `ValidationMetadataService` parses the same YAML specs used by the runtime validator,
-resolves `$ref` references, flattens nested paths, and produces conditional rules for
-`oneOf` schemas.
+---
+
+### GET /api/validation-metadata/payment/PaymentCreateRequest
+
+```bash
+curl http://localhost:8080/api/validation-metadata/payment/PaymentCreateRequest
+```
+
+**Response:**
+
+```json
+{
+    "apiName": "payment",
+    "schemaName": "PaymentCreateRequest",
+    "required": [
+        "paymentReference",
+        "amount",
+        "currency",
+        "paymentMethod",
+        "debtor",
+        "creditor"
+    ],
+    "fields": {
+        "paymentReference": {
+            "type": "string",
+            "required": true,
+            "maxLength": 30,
+            "pattern": "^[A-Z0-9-]+$",
+            "label": "Payment Reference",
+            "message": "Payment reference may contain uppercase letters, numbers, and hyphen only.",
+            "order": 1
+        },
+        "amount": {
+            "type": "number",
+            "required": true,
+            "minimum": 0.01,
+            "maximum": 999999.99,
+            "label": "Amount",
+            "message": "Amount must be between 0.01 and 999999.99.",
+            "order": 2
+        },
+        "currency": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["USD", "CAD", "INR", "GBP"],
+            "label": "Currency",
+            "message": "Currency must be USD, CAD, INR, or GBP.",
+            "order": 3
+        },
+        "paymentMethod": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["ACH", "WIRE", "CARD", "RTP"],
+            "label": "Payment Method",
+            "message": "Payment method must be ACH, WIRE, CARD, or RTP.",
+            "order": 4
+        },
+        "paymentStatus": {
+            "type": "string",
+            "required": false,
+            "enumValues": ["INITIATED", "PROCESSING", "COMPLETED", "FAILED"],
+            "label": "Payment Status",
+            "message": "Payment status must be INITIATED, PROCESSING, COMPLETED, or FAILED.",
+            "order": 5
+        },
+        "debtor.accountId": {
+            "type": "string",
+            "required": true,
+            "maxLength": 20,
+            "pattern": "^[A-Z0-9]+$",
+            "label": "Account ID",
+            "message": "Account ID must contain only uppercase letters and numbers and must not exceed 20 characters.",
+            "order": 1
+        },
+        "debtor.accountType": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["CHECKING", "SAVINGS", "CREDIT"],
+            "label": "Account Type",
+            "message": "Account type must be CHECKING, SAVINGS, or CREDIT.",
+            "order": 2
+        },
+        "creditor.accountId": {
+            "type": "string",
+            "required": true,
+            "maxLength": 20,
+            "pattern": "^[A-Z0-9]+$",
+            "label": "Account ID",
+            "message": "Account ID must contain only uppercase letters and numbers and must not exceed 20 characters.",
+            "order": 1
+        },
+        "creditor.accountType": {
+            "type": "string",
+            "required": true,
+            "enumValues": ["CHECKING", "SAVINGS", "CREDIT"],
+            "label": "Account Type",
+            "message": "Account type must be CHECKING, SAVINGS, or CREDIT.",
+            "order": 2
+        },
+        "remittanceInfo.description": {
+            "type": "string",
+            "required": false,
+            "maxLength": 140,
+            "label": "Description",
+            "message": "Description must not exceed 140 characters.",
+            "order": 1
+        },
+        "remittanceInfo.invoiceNumbers": {
+            "type": "array",
+            "required": false,
+            "maxItems": 10,
+            "label": "Invoice Numbers",
+            "message": "Invoice numbers list may contain at most 10 items.",
+            "order": 2
+        },
+        "remittanceInfo.invoiceNumbers[]": {
+            "type": "string",
+            "required": false,
+            "maxLength": 30,
+            "pattern": "^[A-Z0-9-]+$",
+            "message": "Invoice number may contain uppercase letters, numbers, and hyphen only."
+        },
+        "risk.riskLevel": {
+            "type": "string",
+            "required": false,
+            "enumValues": ["LOW", "MEDIUM", "HIGH"],
+            "label": "Risk Level",
+            "message": "Risk level must be LOW, MEDIUM, or HIGH.",
+            "order": 1
+        },
+        "risk.fraudCheckRequired": {
+            "type": "boolean",
+            "required": false,
+            "label": "Fraud Check Required",
+            "message": "Fraud check required must be true or false.",
+            "order": 2
+        }
+    }
+}
+```
+
+---
+
+### 404 — Unknown apiName or schemaName
+
+```bash
+curl -i http://localhost:8080/api/validation-metadata/orders/CreateOrderRequest
+# HTTP 404
+
+curl -i http://localhost:8080/api/validation-metadata/customer/NoSuchSchema
+# HTTP 404
+```
 
 ---
 
@@ -521,8 +807,12 @@ curl -s -X POST http://localhost:8080/api/payments \
 ### Validation metadata for customer
 
 ```bash
-curl -s http://localhost:8080/api/validation-metadata/customer/CreateCustomerRequest | jq
+curl -s http://localhost:8080/api/validation-metadata/customer/CreateCustomerRequest
+
+curl -s http://localhost:8080/api/validation-metadata/payment/PaymentCreateRequest
 ```
+
+See the [Validation Metadata API for UI Components](#validation-metadata-api-for-ui-components) section for the full response examples.
 
 ---
 
