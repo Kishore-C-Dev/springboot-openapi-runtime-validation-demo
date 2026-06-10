@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: Customer API
+  version: 1.0.0
+  description: Customer management API with strict schema validation
+
+paths:
+  /api/customers:
+    post:
+      summary: Create a new customer
+      operationId: createCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+      responses:
+        '201':
+          description: Customer created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customerId:
+                    type: string
+                  message:
+                    type: string
+        '400':
+          description: Validation failed
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+
+    CreateCustomerRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - customerId
+        - firstName
+        - lastName
+        - customerType
+        - address
+        - communicationPreferences
+      properties:
+        customerId:
+          type: string
+          maxLength: 20
+          pattern: '^[A-Z0-9]+$'
+          x-ui-label: Customer ID
+          x-ui-message: Customer ID must contain only uppercase letters and numbers and must not exceed 20 characters.
+          x-ui-order: 1
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: "^[A-Za-z\xC0-\xFF' -]+$"
+          x-ui-label: First Name
+          x-ui-message: "First name is required and can contain only letters, spaces, apostrophes, and hyphens."
+          x-ui-order: 2
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: "^[A-Za-z\xC0-\xFF' -]+$"
+          x-ui-label: Last Name
+          x-ui-message: "Last name is required and can contain only letters, spaces, apostrophes, and hyphens."
+          x-ui-order: 3
+        customerType:
+          type: string
+          enum:
+            - INDIVIDUAL
+            - BUSINESS
+          x-ui-label: Customer Type
+          x-ui-message: Customer type must be either INDIVIDUAL or BUSINESS.
+          x-ui-order: 4
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+            - PENDING
+          x-ui-label: Status
+          x-ui-message: Status must be ACTIVE, INACTIVE, or PENDING.
+          x-ui-order: 5
+        address:
+          x-ui-label: Address
+          x-ui-order: 6
+          oneOf:
+            - $ref: '#/components/schemas/USAddress'
+            - $ref: '#/components/schemas/InternationalAddress'
+        communicationPreferences:
+          $ref: '#/components/schemas/CommunicationPreferences'
+        tags:
+          type: array
+          maxItems: 5
+          x-ui-label: Tags
+          x-ui-message: Tags may contain uppercase letters, numbers, and underscore only.
+          x-ui-order: 8
+          items:
+            type: string
+            maxLength: 20
+            pattern: '^[A-Z0-9_]+$'
+
+    USAddress:
+      type: object
+      additionalProperties: false
+      required:
+        - countryCode
+        - addressLine1
+        - city
+        - state
+        - postalCode
+      properties:
+        countryCode:
+          type: string
+          enum:
+            - US
+          x-ui-label: Country Code
+          x-ui-message: Country code must be US for a US address.
+        addressLine1:
+          type: string
+          maxLength: 100
+          x-ui-label: Address Line 1
+          x-ui-message: Address line 1 is required and must not exceed 100 characters.
+        addressLine2:
+          type: string
+          maxLength: 100
+          x-ui-label: Address Line 2
+          x-ui-message: Address line 2 must not exceed 100 characters.
+        city:
+          type: string
+          maxLength: 50
+          pattern: "^[A-Za-z\xC0-\xFF' -]+$"
+          x-ui-label: City
+          x-ui-message: "City must contain only letters, spaces, apostrophes, and hyphens."
+        state:
+          type: string
+          maxLength: 2
+          pattern: '^[A-Z]{2}$'
+          x-ui-label: State
+          x-ui-message: State must be a 2-letter uppercase US state code.
+        postalCode:
+          type: string
+          pattern: '^\d{5}(-?\d{4})?$'
+          x-ui-label: Postal Code
+          x-ui-message: "Invalid zip code. US zip code must be 5 digits, 5+4 format, or 9 digits."
+
+    InternationalAddress:
+      type: object
+      additionalProperties: false
+      required:
+        - countryCode
+        - addressLine1
+        - city
+        - postalCode
+      properties:
+        countryCode:
+          type: string
+          enum:
+            - CA
+            - IN
+            - GB
+            - OTHER
+          x-ui-label: Country Code
+          x-ui-message: Country code must be CA, IN, GB, or OTHER for an international address.
+        addressLine1:
+          type: string
+          maxLength: 100
+          x-ui-label: Address Line 1
+          x-ui-message: Address line 1 is required and must not exceed 100 characters.
+        addressLine2:
+          type: string
+          maxLength: 100
+          x-ui-label: Address Line 2
+          x-ui-message: Address line 2 must not exceed 100 characters.
+        city:
+          type: string
+          maxLength: 50
+          x-ui-label: City
+          x-ui-message: City must not exceed 50 characters.
+        state:
+          type: string
+          maxLength: 50
+          x-ui-label: State / Province
+          x-ui-message: State or province must not exceed 50 characters.
+        postalCode:
+          type: string
+          maxLength: 20
+          x-ui-label: Postal Code
+          x-ui-message: Postal code must not exceed 20 characters.
+
+    CommunicationPreferences:
+      type: object
+      additionalProperties: false
+      required:
+        - preferredChannel
+        - marketingOptIn
+      properties:
+        preferredChannel:
+          type: string
+          enum:
+            - EMAIL
+            - SMS
+            - PHONE
+            - MAIL
+          x-ui-label: Preferred Channel
+          x-ui-message: Preferred channel must be EMAIL, SMS, PHONE, or MAIL.
+          x-ui-order: 1
+        marketingOptIn:
+          type: boolean
+          x-ui-label: Marketing Opt-In
+          x-ui-message: Marketing opt-in must be true or false.
+          x-ui-order: 2

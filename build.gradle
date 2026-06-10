@@ -1,0 +1,41 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.2.5'
+    id 'io.spring.dependency-management' version '1.1.5'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // Atlassian OpenAPI Request Validator (core + spring-webmvc adapter)
+    // We use the core OpenApiInteractionValidator directly in our own HandlerInterceptor
+    // to ensure Spring 6 / Jakarta EE 10 compatibility.
+    implementation('com.atlassian.oai:swagger-request-validator-spring-webmvc:2.40.0') {
+        // Exclude Spring 5 transitive dep; Spring Boot 3 provides Spring 6
+        exclude group: 'org.springframework', module: 'spring-webmvc'
+        exclude group: 'org.springframework', module: 'spring-context'
+        exclude group: 'org.springframework', module: 'spring-web'
+        exclude group: 'org.springframework', module: 'spring-core'
+    }
+
+    // SnakeYAML for parsing OpenAPI specs in the metadata service
+    implementation 'org.yaml:snakeyaml'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

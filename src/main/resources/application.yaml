@@ -1,0 +1,12 @@
+server:
+  port: 8080
+
+openapi:
+  validation:
+    specs:
+      - api-name: customer
+        path-pattern: /api/customers/**
+        spec-location: classpath:/openapi/customer-api.yaml
+      - api-name: payment
+        path-pattern: /api/payments/**
+        spec-location: classpath:/openapi/payment-api.yaml

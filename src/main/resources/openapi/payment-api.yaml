@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: Payment API
+  version: 1.0.0
+  description: Payment processing API with strict schema validation
+
+paths:
+  /api/payments:
+    post:
+      summary: Create a new payment
+      operationId: createPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+      responses:
+        '200':
+          description: Payment accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  paymentReference:
+                    type: string
+                  message:
+                    type: string
+        '400':
+          description: Validation failed
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+
+    PaymentCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - paymentReference
+        - amount
+        - currency
+        - paymentMethod
+        - debtor
+        - creditor
+      properties:
+        paymentReference:
+          type: string
+          maxLength: 30
+          pattern: '^[A-Z0-9-]+$'
+          x-ui-label: Payment Reference
+          x-ui-message: Payment reference may contain uppercase letters, numbers, and hyphen only.
+          x-ui-order: 1
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 999999.99
+          x-ui-label: Amount
+          x-ui-message: Amount must be between 0.01 and 999999.99.
+          x-ui-order: 2
+        currency:
+          type: string
+          enum:
+            - USD
+            - CAD
+            - INR
+            - GBP
+          x-ui-label: Currency
+          x-ui-message: Currency must be USD, CAD, INR, or GBP.
+          x-ui-order: 3
+        paymentMethod:
+          type: string
+          enum:
+            - ACH
+            - WIRE
+            - CARD
+            - RTP
+          x-ui-label: Payment Method
+          x-ui-message: Payment method must be ACH, WIRE, CARD, or RTP.
+          x-ui-order: 4
+        paymentStatus:
+          type: string
+          enum:
+            - INITIATED
+            - PROCESSING
+            - COMPLETED
+            - FAILED
+          x-ui-label: Payment Status
+          x-ui-message: Payment status must be INITIATED, PROCESSING, COMPLETED, or FAILED.
+          x-ui-order: 5
+        debtor:
+          $ref: '#/components/schemas/AccountParty'
+        creditor:
+          $ref: '#/components/schemas/AccountParty'
+        remittanceInfo:
+          $ref: '#/components/schemas/RemittanceInfo'
+        risk:
+          $ref: '#/components/schemas/RiskInfo'
+
+    AccountParty:
+      type: object
+      additionalProperties: false
+      required:
+        - accountId
+        - accountType
+      properties:
+        accountId:
+          type: string
+          maxLength: 20
+          pattern: '^[A-Z0-9]+$'
+          x-ui-label: Account ID
+          x-ui-message: Account ID must contain only uppercase letters and numbers and must not exceed 20 characters.
+          x-ui-order: 1
+        accountType:
+          type: string
+          enum:
+            - CHECKING
+            - SAVINGS
+            - CREDIT
+          x-ui-label: Account Type
+          x-ui-message: Account type must be CHECKING, SAVINGS, or CREDIT.
+          x-ui-order: 2
+
+    RemittanceInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+          maxLength: 140
+          x-ui-label: Description
+          x-ui-message: Description must not exceed 140 characters.
+          x-ui-order: 1
+        invoiceNumbers:
+          type: array
+          maxItems: 10
+          x-ui-label: Invoice Numbers
+          x-ui-message: Invoice numbers list may contain at most 10 items.
+          x-ui-order: 2
+          items:
+            type: string
+            maxLength: 30
+            pattern: '^[A-Z0-9-]+$'
+            x-ui-message: Invoice number may contain uppercase letters, numbers, and hyphen only.
+
+    RiskInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        riskLevel:
+          type: string
+          enum:
+            - LOW
+            - MEDIUM
+            - HIGH
+          x-ui-label: Risk Level
+          x-ui-message: Risk level must be LOW, MEDIUM, or HIGH.
+          x-ui-order: 1
+        fraudCheckRequired:
+          type: boolean
+          x-ui-label: Fraud Check Required
+          x-ui-message: Fraud check required must be true or false.
+          x-ui-order: 2
