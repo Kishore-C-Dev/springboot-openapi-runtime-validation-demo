@@ -65,7 +65,7 @@ invalid before the controller runs.
 ```
 src/
   main/
-    java/com/example/openapivalidationdemo/
+    java/com/kc/openapivalidationdemo/
       OpenApiValidationDemoApplication.java
       config/
         OpenApiValidationProperties.java      ← @ConfigurationProperties binding
@@ -95,7 +95,7 @@ src/
         customer-api.yaml                     ← OpenAPI 3.0.3 spec
         payment-api.yaml
   test/
-    java/com/example/openapivalidationdemo/
+    java/com/kc/openapivalidationdemo/
       CustomerApiValidationTest.java
       PaymentApiValidationTest.java
       ValidationMetadataApiTest.java
